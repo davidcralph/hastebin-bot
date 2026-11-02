@@ -1,28 +1,24 @@
-const fetch = require('node-fetch');
-const fs = require('fs');
-
 exports.run = async (client, msg, args) => {
-  if (!args[0] && !msg.attachments.first().url) {
+  const attachment = msg.attachments.first();
+
+  if (!args[0] && !attachment) {
     return msg.channel.send(':x: | I can\'t post nothing to Hastebin!');
   }
 
-  // Define body
-  let body = [];
-  // using ternary operator to check if dir_uploader is true or false.
-  client.config.dir_uploader ? body = (fs.existsSync(args[0]) ? fs.readFileSync(args[0], 'utf8') : null) : body = (args.slice(0).join(' ') || await (await fetch(msg.attachments.first().url)).text());
-  if (body === null) { 
-    return msg.channel.send(':x: | File doesn\'t exist!');
+  const body = args.join(' ') || await (await fetch(attachment.url)).text();
+
+  const headers = { 'Content-Type': 'text/plain' };
+  if (client.config.hastetoken) {
+    headers.Authorization = `Bearer ${client.config.hastetoken}`;
   }
 
-  const options = {
-    method: 'POST',
-    body: body,
-    headers: {
-      'Content-Type': 'application/json'
-    }
+  const res = await fetch(`${client.config.hasteurl}/documents`, { method: 'POST', body, headers });
+  if (!res.ok) {
+    return msg.channel.send(`:x: | Hastebin rejected the upload (HTTP ${res.status})`);
   }
 
-  const res = await (await fetch(`${client.config.hasteurl}/documents`, options)).json();
+  const { key } = await res.json();
+  const url = `${client.config.hasteurl}/${client.config.hastetoken ? 'share/' : ''}${key}`;
 
-  msg.channel.send(`:white_check_mark: | Posted ${args[0] ? 'text' : 'file'} to Hastebin at this URL: ${client.config.hasteurl}/${res.key}`);
+  return msg.channel.send(`:white_check_mark: | Posted ${args[0] ? 'text' : 'file'} to Hastebin at this URL: ${url}`);
 };

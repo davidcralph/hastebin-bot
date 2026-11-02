@@ -1,4 +1,4 @@
-module.exports = (client, msg) => {
+module.exports = async (client, msg) => {
   if (msg.author.bot || msg.content.indexOf(client.config.prefix) !== 0) {
     return;
   }
@@ -11,9 +11,9 @@ module.exports = (client, msg) => {
   }
 
   try {
-    cmd.run(client, msg, args);
+    await cmd.run(client, msg, args);
   } catch (e) {
     console.log(e);
-    msg.channel.send(':x: | Something went wrong ```' + e + '```');
+    msg.channel.send(':x: | Something went wrong ```' + e + '```').catch(console.log);
   }
 };
